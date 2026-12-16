@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.local
+mobile/.env
+mobile/node_modules
+mobile/.expo
+firebase-debug.log
+*.tsbuildinfo
+*.apk
