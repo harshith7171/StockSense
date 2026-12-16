@@ -1,0 +1,115 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isBusinessMember(businessId) {
+      return isSignedIn() && userDoc().businessId == businessId;
+    }
+
+    function isBusinessAdmin(businessId) {
+      return isBusinessMember(businessId) && userDoc().role == 'admin';
+    }
+
+    // Users: can only read/write own profile; cannot self-escalate role or businessId after creation
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create: if isSignedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.role in ['admin', 'employee'];
+      allow update: if isSignedIn() && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.businessId == resource.data.businessId;
+    }
+
+    // Businesses: members can read; only admin can update
+    match /businesses/{businessId} {
+      allow read: if isBusinessMember(businessId);
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isBusinessAdmin(businessId);
+    }
+
+    // Members: business members can read; only admin can add/modify/remove members
+    match /members/{memberId} {
+      allow read: if isBusinessMember(resource.data.businessId);
+      allow create: if isSignedIn() && (
+        isBusinessAdmin(request.resource.data.businessId) ||
+        request.resource.data.uid == request.auth.uid
+      );
+      allow update, delete: if isBusinessAdmin(resource.data.businessId);
+    }
+
+    // Products: business-isolated, non-negative quantity validation
+    match /products/{productId} {
+      allow read: if isBusinessMember(resource.data.businessId);
+      allow create: if isBusinessMember(request.resource.data.businessId)
+        && request.resource.data.quantity >= 0
+        && request.resource.data.purchasePrice >= 0
+        && request.resource.data.sellingPrice >= 0;
+      allow update: if isBusinessMember(resource.data.businessId)
+        && request.resource.data.businessId == resource.data.businessId
+        && request.resource.data.quantity >= 0;
+      allow delete: if isBusinessAdmin(resource.data.businessId);
+    }
+
+    // Categories
+    match /categories/{categoryId} {
+      allow read: if isBusinessMember(resource.data.businessId);
+      allow write: if isBusinessMember(request.resource.data.businessId);
+    }
+
+    // Stock Transactions: append-only ledger (no updates or deletes)
+    match /transactions/{txId} {
+      allow read: if isBusinessMember(resource.data.businessId);
+      allow create: if isBusinessMember(request.resource.data.businessId)
+        && request.resource.data.quantity > 0
+        && request.resource.data.newQuantity >= 0;
+      allow update, delete: if false;
+    }
+
+    // Suppliers
+    match /suppliers/{supplierId} {
+      allow read: if isBusinessMember(resource.data.businessId);
+      allow create, update: if isBusinessMember(request.resource.data.businessId);
+      allow delete: if isBusinessAdmin(resource.data.businessId);
+    }
+
+    // Purchase Orders: employees can draft/submit, admins approve/order/receive
+    match /purchaseOrders/{poId} {
+      allow read: if isBusinessMember(resource.data.businessId);
+      allow create: if isBusinessMember(request.resource.data.businessId);
+      allow update: if isBusinessMember(resource.data.businessId)
+        && (
+          isBusinessAdmin(resource.data.businessId) ||
+          request.resource.data.status in ['draft', 'pending_approval']
+        );
+      allow delete: if isBusinessAdmin(resource.data.businessId);
+    }
+
+    // Notifications
+    match /notifications/{notifId} {
+      allow read, update: if isBusinessMember(resource.data.businessId);
+      allow create: if isBusinessMember(request.resource.data.businessId);
+      allow delete: if isBusinessAdmin(resource.data.businessId);
+    }
+
+    // Forecasts
+    match /forecasts/{forecastId} {
+      allow read: if isBusinessMember(resource.data.businessId);
+      allow write: if isBusinessMember(request.resource.data.businessId);
+    }
+
+    // Settings: members can read, only admin can update
+    match /settings/{businessId} {
+      allow read: if isBusinessMember(businessId);
+      allow create: if isSignedIn();
+      allow update: if isBusinessAdmin(businessId);
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "StockSense AI",
+    "slug": "stocksense-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0f172a"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.stocksense.ai"
+    },
+    "android": {
+      "package": "com.stocksense.ai",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0f172a"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow StockSense AI to scan product barcodes with your camera."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "65a01a8f-6f39-4596-826d-b471595d9a0d"
+      }
+    },
+    "owner": "harshith7171"
+  }
+}
