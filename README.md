@@ -1,4 +1,4 @@
-# StockSense AI — Intelligent Inventory Management (PS-L01)
+# StockSense AI — Intelligent Inventory Management
 
 StockSense AI is a full-stack Logistics & Supply Chain Intelligence web application designed for small retailers, pharmacies, and growing businesses to monitor stock health, prevent stockouts, detect excess inventory, forecast demand, and streamline supplier purchase orders.
 
